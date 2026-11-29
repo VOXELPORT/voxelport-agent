@@ -10,7 +10,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: voxelport-agent version
        voxelport-agent --data <folder> tunnel --server <name> --port <number> [--bedrock-port <number> | --bedrock-server]
-                                              [--region auto|in|eu|la] [--voice-port <number>] [--primary]
+                                              [--region auto|in|eu|la] [--voice-port <number>] [--primary] [--protocol tcp|udp|both]
        voxelport-agent --data <folder> launch-args --server <name> --port <number> --bedrock-port <number> [--primary]
        voxelport-agent --data <folder> account status | sign-in | sign-out";
 

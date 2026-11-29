@@ -32,7 +32,7 @@ pub struct Options {
 impl Options {
     pub fn parse(args: &[&str]) -> Result<Self, String> {
         let (mut server, mut java, mut udp, mut bds, mut region) = (None, None, None, false, "auto");
-        let (mut primary, mut voice) = (false, None);
+        let (mut primary, mut voice, mut protocol) = (false, None, None);
         let mut args = args.iter();
         while let Some(&arg) = args.next() {
             let mut value = || args.next().copied().ok_or(format!("{arg} needs a value"));
@@ -44,6 +44,7 @@ impl Options {
                 "--bedrock-server" => bds = true,
                 "--region" => region = value()?,
                 "--primary" => primary = true,
+                "--protocol" => protocol = Some(value()?),
                 "--voice-port" => voice = Some(port(value()?)?),
                 other => return Err(format!("unknown option {other}")),
             }
@@ -53,7 +54,19 @@ impl Options {
             return Err("the server name may only use letters, digits, - and _ (64 at most)".into());
         }
         let java = java.ok_or("--port <number> is needed")?;
-        let ports = if bds { Ports { java, udp: Some(java), separate_bedrock: false, voice } } else { Ports { java, udp, separate_bedrock: true, voice } };
+        if protocol.is_some() && (bds || udp.is_some()) {
+            return Err("--protocol is for forwarding any game: leave out the Bedrock options".into());
+        }
+        let ports = if let Some(protocol) = protocol {
+            // Nothing listens on port 0, so with udp alone every TCP connection is simply closed.
+            let (tcp, udp) = match protocol {
+                "tcp" => (java, None),
+                "udp" => (0, Some(java)),
+                "both" => (java, Some(java)),
+                other => return Err(format!("{other} is not a protocol: use tcp, udp or both")),
+            };
+            Ports { java: tcp, udp, separate_bedrock: false, voice }
+        } else if bds { Ports { java, udp: Some(java), separate_bedrock: false, voice } } else { Ports { java, udp, separate_bedrock: true, voice } };
         if region != "auto" && !voxelport_core::regions::is_region(region) {
             return Err(format!("{region} is not a region: use auto, in, eu or la"));
         }
@@ -117,7 +130,7 @@ pub enum Event {
     Name { name: String, address: String },
     LaunchArgs(Vec<String>),
     /// `id` is the VoxelPort ID of the account's identity: what a supporter role is given to.
-    Account { signed_in: bool, allowed: bool, name: Option<String>, id: String },
+    Account { signed_in: bool, allowed: bool, name: Option<String>, id: String, rank: Option<String> },
     Status(&'static str),
     SignIn(String),
     Online { address: String, bedrock: Option<(String, u16)> },
@@ -133,7 +146,7 @@ impl Event {
             Event::Voice(voice) => json!({ "event": "voice", "voice": voice.as_ref().map(|(host, port)| json!({ "host": host, "port": port })) }),
             Event::Name { name, address } => json!({ "event": "name", "name": name, "address": address }),
             Event::LaunchArgs(args) => json!({ "event": "launch_args", "args": args }),
-            Event::Account { signed_in, allowed, name, id } => json!({ "event": "account", "signed_in": signed_in, "allowed": allowed, "name": name, "id": id }),
+            Event::Account { signed_in, allowed, name, id, rank } => json!({ "event": "account", "signed_in": signed_in, "allowed": allowed, "name": name, "id": id, "rank": rank }),
             Event::Status(state) => json!({ "event": "status", "state": state }),
             Event::SignIn(url) => json!({ "event": "sign_in", "url": url }),
             Event::Online { address, bedrock } => json!({ "event": "online", "address": address, "bedrock": bedrock.as_ref().map(|(host, port)| json!({ "host": host, "port": port })) }),
@@ -257,7 +270,7 @@ pub async fn account(data: &Path, what: AccountCommand) -> Result<(), String> {
         }
     }
     let snapshot = online.account.snapshot();
-    emit(Event::Account { signed_in: snapshot.session, allowed: online.gate().allowed, name: snapshot.discord_name, id: short_id(&online.token) });
+    emit(Event::Account { signed_in: snapshot.session, allowed: online.gate().allowed, name: snapshot.discord_name, id: short_id(&online.token), rank: snapshot.standing.map(|s| s.rank) });
     Ok(())
 }
 
@@ -389,8 +402,8 @@ mod tests {
         for bad in [&[][..], &["delete"][..], &["status", "now"][..]] {
             assert!(AccountCommand::parse(bad).is_err(), "{bad:?}");
         }
-        assert_eq!(Event::Account { signed_in: true, allowed: true, name: Some("Traz".into()), id: "0123456789ab".into() }.line(), r#"{"event":"account","signed_in":true,"allowed":true,"name":"Traz","id":"0123456789ab"}"#);
-        assert_eq!(Event::Account { signed_in: false, allowed: false, name: None, id: "0123456789ab".into() }.line(), r#"{"event":"account","signed_in":false,"allowed":false,"name":null,"id":"0123456789ab"}"#);
+        assert_eq!(Event::Account { signed_in: true, allowed: true, name: Some("Traz".into()), id: "0123456789ab".into(), rank: Some("supporter".into()) }.line(), r#"{"event":"account","signed_in":true,"allowed":true,"name":"Traz","id":"0123456789ab","rank":"supporter"}"#);
+        assert_eq!(Event::Account { signed_in: false, allowed: false, name: None, id: "0123456789ab".into(), rank: None }.line(), r#"{"event":"account","signed_in":false,"allowed":false,"name":null,"id":"0123456789ab","rank":null}"#);
     }
 
     #[test]
@@ -446,7 +459,18 @@ mod tests {
 
     #[test]
     fn every_run_starts_by_saying_hello() {
-        assert_eq!(Event::Hello.line(), r#"{"event":"hello","protocol":1,"version":"1.0.0"}"#);
+        assert_eq!(Event::Hello.line(), r#"{"event":"hello","protocol":1,"version":"1.0.1"}"#);
+    }
+
+    #[test]
+    fn any_game_can_be_forwarded_over_tcp_udp_or_both() {
+        let ports = |p: &str| parse(&format!("--server a --port 7777 --protocol {p}")).unwrap().ports;
+        assert_eq!((ports("tcp").java, ports("tcp").udp), (7777, None));
+        assert_eq!((ports("udp").java, ports("udp").udp, ports("udp").separate_bedrock), (0, Some(7777), false), "nothing over TCP");
+        assert_eq!((ports("both").java, ports("both").udp, ports("both").separate_bedrock), (7777, Some(7777), false));
+        for bad in ["--protocol sctp", "--protocol tcp --bedrock-server", "--protocol tcp --bedrock-port 19132"] {
+            assert!(parse(&format!("--server a --port 7777 {bad}")).is_err(), "{bad}");
+        }
     }
 
     #[test]

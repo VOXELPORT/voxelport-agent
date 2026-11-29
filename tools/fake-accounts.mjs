@@ -19,7 +19,7 @@ const log = [];
 const control = { queue: [], nextId: 1, results: [], report: null, polls: { started: 0, finished: 0 }, perk: true, watching: false, hold: 300, invites: [], nextInvite: 1, vps: new Set() };
 
 const send = (res, status, obj) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
-const standing = { plan: { id: 'free', name: 'Free' }, rank: 'free' };
+const standing = { plan: { id: 'free', name: 'Free' }, rank: process.env.FAKE_RANK || 'free' };
 const config = () => ({ graceUntil: null, serverNow: Date.now(), inviteUrl: 'https://discord.gg/JAUfmey2fP' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
