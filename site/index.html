@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxelPort agent</title>
+<meta name="description" content="Install the VoxelPort agent on Windows or Linux and create tunnels on web.voxelport.in.">
+<style>
+  :root { --bg:#0d1210; --panel:#151d19; --line:#27352e; --text:#e8f0ea; --muted:#93a79b; --green:#55d46f; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,'Segoe UI',sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:40px 16px 64px; }
+  a { color:var(--green); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; margin:14px 0; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-size:14px; }
+  .muted { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>VoxelPort agent</h1>
+  <p>Give a server on your computer a public address, with no port forwarding. You create and manage tunnels on
+     <a href="https://web.voxelport.in/agent.html">web.voxelport.in</a>; the agent runs them.</p>
+
+  <div class="card">
+    <h2>1. Install</h2>
+    <p>Windows (PowerShell):</p>
+    <pre>irm https://cli.voxelport.in/agent/install.ps1 | iex</pre>
+    <p>Linux (x86-64 or ARM64):</p>
+    <pre>curl -fsSL https://cli.voxelport.in/agent/install.sh | sh</pre>
+    <p class="muted">Or download it: <a href="download/voxelport-agent-windows-x64.exe">Windows</a>,
+      <a href="download/voxelport-agent-linux-x64">Linux x86-64</a>, <a href="download/voxelport-agent-linux-arm64">Linux ARM64</a>,
+      <a href="download/SHA256SUMS">checksums</a>. The program is not code-signed, so Windows may warn you.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Link it</h2>
+    <pre>voxelport-agent</pre>
+    <p>It shows a link and a code. Open the link, sign in with Discord (you need to be in the VoxelPort Discord server),
+      check the code and approve.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Create a tunnel</h2>
+    <p>On <a href="https://web.voxelport.in/agent.html">web.voxelport.in</a>, press <b>Create Tunnel</b>. Minecraft is free.
+      Other games over TCP or UDP need a Supporter rank. The address appears once the agent has connected it.</p>
+  </div>
+
+  <div class="card">
+    <h2>4. Keep it running</h2>
+    <pre>voxelport-agent install</pre>
+    <p>Windows: it starts when you sign in. Linux: it runs as a systemd user service; run <code>loginctl enable-linger</code>
+      to keep it running while you are signed out. <code>voxelport-agent uninstall</code> undoes this.</p>
+  </div>
+
+  <p class="muted">The rules for what you may forward are in the <a href="https://voxelport.in/legal">terms</a>.
+    Source: <a href="https://github.com/VOXELPORT/voxelport-agent">github.com/VOXELPORT/voxelport-agent</a>.
+    Help: <a href="https://discord.gg/dSd6GbrYDZ">our Discord</a>.</p>
+</main>
+</body>
+</html>

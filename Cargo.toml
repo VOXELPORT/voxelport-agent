@@ -8,14 +8,10 @@ publish = false
 
 [dependencies]
 # One copy of the tunnel and account code: the apps' own.
-voxelport-core = { git = "https://github.com/VOXELPORT/VoxelPort-App", rev = "4236f5f2491055fb9c132d5ee2af28b19965ef33" }
+voxelport-core = { git = "https://github.com/VOXELPORT/VoxelPort-App", rev = "0d1c196496d6a5674f1145a2758eb935910bd1c3" }
 ureq = { version = "2", default-features = false, features = ["tls"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-
-# REMOVE BEFORE RELEASE: uses the core on this PC until its local_host change is pushed and `rev` points at it.
-[patch."https://github.com/VOXELPORT/VoxelPort-App"]
-voxelport-core = { path = "../VoxelPort-Tui/crates/voxelport-core" }
 
 [dev-dependencies]
 tempfile = "3"
