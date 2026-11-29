@@ -1,0 +1,21 @@
+[package]
+name = "voxelport-agent"
+version = "1.0.0"
+edition = "2021"
+description = "The VoxelPort tunnel agent: shares a server another program runs."
+license = "MIT"
+publish = false
+
+[dependencies]
+# One copy of the tunnel and account code: the apps' own.
+voxelport-core = { git = "https://github.com/VOXELPORT/VoxelPort-App", rev = "4236f5f2491055fb9c132d5ee2af28b19965ef33" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
