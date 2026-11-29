@@ -459,7 +459,7 @@ mod tests {
 
     #[test]
     fn every_run_starts_by_saying_hello() {
-        assert_eq!(Event::Hello.line(), r#"{"event":"hello","protocol":1,"version":"1.0.1"}"#);
+        assert_eq!(Event::Hello.line(), r#"{"event":"hello","protocol":1,"version":"2.0.0"}"#);
     }
 
     #[test]
