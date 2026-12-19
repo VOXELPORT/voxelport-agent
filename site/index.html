@@ -34,12 +34,25 @@
 <body>
 <header><div>
   <a class="brand" href="https://voxelport.in">Voxel<b>Port</b></a>
-  <nav><a href="https://web.voxelport.in/agent.html">My tunnels</a><a href="https://discord.gg/JAUfmey2fP">Discord</a><a href="https://github.com/VOXELPORT/voxelport-agent">GitHub</a></nav>
+  <nav><a href="https://web.voxelport.in/agent.html">My tunnels</a><a href="https://cli.voxelport.in/">Terminal app</a><a href="https://discord.gg/JAUfmey2fP">Discord</a><a href="https://github.com/VOXELPORT/voxelport-agent">GitHub</a></nav>
 </div></header>
 <main>
   <h1>VoxelPort agent</h1>
   <p class="lead">Give a server on your computer a public address, with no port forwarding. You create and manage tunnels on
      <a href="https://web.voxelport.in/agent.html">web.voxelport.in</a>; the agent runs them.</p>
+
+  <div class="card">
+    <h2><i>?</i> Agent or terminal app?</h2>
+    <p><b>The agent</b> is for a server you already run yourself, or for other games: it only gives it an address.</p>
+    <p><b>The <a href="https://cli.voxelport.in/">terminal app</a></b> (<code>vp</code>) does it all for Minecraft: it makes and runs the
+      server, downloads Java, makes it public, backs it up and puts it to sleep when nobody plays. Your running server also
+      shows on <a href="https://web.voxelport.in">web.voxelport.in</a>, where you can start, stop and watch it.</p>
+    <p>Windows (PowerShell):</p>
+    <pre>irm https://cli.voxelport.in/install.ps1 | iex</pre>
+    <p>Linux (x86-64 or ARM64):</p>
+    <pre>curl -fsSL https://cli.voxelport.in/install.sh | sh</pre>
+    <p class="muted">Then type <code>vp</code>. How to use it: <a href="https://cli.voxelport.in/">cli.voxelport.in</a>.</p>
+  </div>
 
   <div class="card">
     <h2><i>1</i> Install</h2>
