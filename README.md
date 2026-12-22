@@ -53,7 +53,7 @@ cargo build --release
 
 The tunnel and account code is `voxelport-core` from [VoxelPort-App](https://github.com/VOXELPORT/VoxelPort-App).
 
-Related: [VoxelPort-App](https://github.com/VOXELPORT/VoxelPort-App) · [relay](https://github.com/VOXELPORT/relay) · [Voxelport-cli](https://github.com/VOXELPORT/Voxelport-cli)
+Related: [VoxelPort-App](https://github.com/VOXELPORT/VoxelPort-App) · [relay](https://github.com/VOXELPORT/relay)
 
 ---
 
