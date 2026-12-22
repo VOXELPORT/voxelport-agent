@@ -15,7 +15,7 @@ let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); if (!ok) failed++; };
 const until = async (fn, ms = 40000) => { for (let t = 0; t < ms; t += 200) { const v = await fn(); if (v) return v; await sleep(200); } return null; };
 
-const relay = spawn(relayBin, ['-listen', '127.0.0.1:2596', '-min-port', '26995', '-max-port', '27015']);
+const relay = spawn(relayBin, ['-listen', '127.0.0.1:2596', '-min-port', '26995', '-max-port', '27015', '-allow-anonymous']);
 relay.stderr.on('data', () => {});
 net.createServer((s) => s.on('data', (d) => s.write(Buffer.concat([Buffer.from('tcp:'), d]))).on('error', () => {})).listen(28999, '127.0.0.1');
 const echo = dgram.createSocket('udp4'); echo.on('message', (m, r) => echo.send(Buffer.concat([Buffer.from('udp:'), m]), r.port, r.address)); echo.bind(28999, '127.0.0.1');
@@ -44,8 +44,14 @@ check(made.status === 200, 'a tunnel is created on the website');
 const online = await until(async () => (await tunnels()).find((x) => x.address));
 check(!!online, `the agent connects it and reports its address (${online?.address})`);
 const port = () => Number(online.address.split(':').pop());
-const tcp = (p) => new Promise((res) => { const s = net.connect(p, '127.0.0.1', () => s.write('hi')); s.once('data', (d) => { res(String(d)); s.destroy(); }); s.on('error', (e) => res(e.code)); s.on('close', () => res('closed')); setTimeout(() => res('timeout'), 5000); });
-const udp = (p) => new Promise((res) => { const s = dgram.createSocket('udp4'); s.on('message', (m) => { res(String(m)); s.close(); }); s.send('hi', p, '127.0.0.1'); setTimeout(() => res('timeout'), 4000); });
+const varint = (n) => { const o = []; do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; o.push(b); } while (n); return Buffer.from(o); };
+const host = Buffer.from('play.voxelport.in');
+const hello = Buffer.concat([varint(0), varint(767), varint(host.length), host, Buffer.from([0x63, 0xdd]), varint(1)]);
+const handshake = Buffer.concat([varint(hello.length), hello]); // a Java server-list request
+const magic = Buffer.from('00ffff00fefefefefdfdfdfd12345678', 'hex');
+const raknet = Buffer.concat([Buffer.from([1]), Buffer.alloc(8), magic, Buffer.alloc(8)]); // a Bedrock ping
+const tcp = (p) => new Promise((res) => { let got = ''; const s = net.connect(p, '127.0.0.1', () => s.write(Buffer.concat([handshake, Buffer.from('hi')]))); s.on('data', (d) => { got += String(d); if (got.startsWith('tcp:') && got.includes('hi')) { res('tcp:hi'); s.destroy(); } }); s.on('error', (e) => res(e.code)); s.on('close', () => res('closed')); setTimeout(() => res('timeout'), 4000); });
+const udp = (p) => new Promise((res) => { const s = dgram.createSocket('udp4'); s.on('message', (m) => { res(m.subarray(0, 4).toString() === 'udp:' && m.includes(magic) ? 'udp:hi' : 'wrong'); s.close(); }); s.send(raknet, p, '127.0.0.1'); setTimeout(() => res('timeout'), 4000); });
 await sleep(500);
 check((await tcp(port())) === 'tcp:hi', 'TCP reaches the program on this computer');
 check((await udp(port())) === 'udp:hi', 'UDP does too');

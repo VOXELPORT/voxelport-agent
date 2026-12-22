@@ -1,4 +1,4 @@
-// End to end: real relay + stand-in accounts + a fake game server + `voxelport-tui tunnel`.
+// End to end: real relay + stand-in accounts + a fake game server + `voxelport-agent tunnel`.
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import dgram from 'node:dgram';
@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); if (!ok) failed++; };
 
-run(relayBin, ['-listen', '127.0.0.1:2599', '-min-port', '26900', '-max-port', '26920']).stderr.on('data', () => {});
+run(relayBin, ['-listen', '127.0.0.1:2599', '-min-port', '26900', '-max-port', '26920', '-allow-anonymous']).stderr.on('data', () => {});
 run('node', [fake, '8799']);
 net.createServer((s) => s.on('data', (d) => s.write(Buffer.concat([Buffer.from('game:'), d]))).on('error', () => {})).listen(25999, '127.0.0.1');
 const udp = dgram.createSocket('udp4'); udp.on('message', (m, r) => udp.send(Buffer.concat([Buffer.from('udp:'), m]), r.port, r.address)); udp.bind(25999, '127.0.0.1');
@@ -30,8 +30,14 @@ function tunnel(args) {
   return c;
 }
 const portOf = (e) => Number(e.address.split(':').pop());
-const tcp = (port) => new Promise((res) => { const s = net.connect(port, '127.0.0.1', () => s.write('hello')); s.once('data', (d) => { res(String(d)); s.destroy(); }); s.on('error', (e) => res(e.code)); setTimeout(() => res('timeout'), 6000); });
-const ping = (port) => new Promise((res) => { const s = dgram.createSocket('udp4'); s.on('message', (m) => { res(String(m)); s.close(); }); s.send('bed', port, '127.0.0.1'); setTimeout(() => res('timeout'), 6000); });
+const varint = (n) => { const o = []; do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; o.push(b); } while (n); return Buffer.from(o); };
+const host = Buffer.from('play.voxelport.in');
+const body = Buffer.concat([varint(0), varint(767), varint(host.length), host, Buffer.from([0x63, 0xdd]), varint(1)]);
+const handshake = Buffer.concat([varint(body.length), body]); // a Java server-list request
+const magic = Buffer.from('00ffff00fefefefefdfdfdfd12345678', 'hex');
+const raknet = Buffer.concat([Buffer.from([1]), Buffer.alloc(8), magic, Buffer.alloc(8)]); // a Bedrock ping
+const tcp = (port) => new Promise((res) => { let got = ''; const s = net.connect(port, '127.0.0.1', () => s.write(Buffer.concat([handshake, Buffer.from('hello')]))); s.on('data', (d) => { got += String(d); if (got.startsWith('game:') && got.includes('hello')) { res('game:hello'); s.destroy(); } }); s.on('error', (e) => res(e.code)); setTimeout(() => res(got ? 'partial' : 'timeout'), 6000); });
+const ping = (port) => new Promise((res) => { const s = dgram.createSocket('udp4'); s.on('message', (m) => { res(m.subarray(0, 4).toString() === 'udp:' && m.includes(magic) ? 'udp:bed' : 'wrong'); s.close(); }); s.send(raknet, port, '127.0.0.1'); setTimeout(() => res('timeout'), 6000); });
 
 // 1. a new install must sign in; the address is pasted back, as on a machine with no browser
 const a = tunnel(['--server', 'alpha', '--port', '25999']);
